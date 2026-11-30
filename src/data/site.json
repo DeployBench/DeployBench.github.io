@@ -1,0 +1,18 @@
+{
+  "title": "DeployBench: Diagnosing Deployability in Robotic Manipulation",
+  "authors": [
+    { "name": "Zhipeng Zhou", "mark": "*" },
+    { "name": "Jiexiang Zhou", "mark": "*" },
+    { "name": "Xule Chen" },
+    { "name": "Chenchen Bao" },
+    { "name": "Cewu Lu" },
+    { "name": "Jianhua Sun", "mark": "†" }
+  ],
+  "affiliation": "Shanghai Jiao Tong University",
+  "notes": "* Equal contribution · † Corresponding author",
+  "links": [
+    { "name": "Paper", "icon": "paper", "url": "" },
+    { "name": "Code", "icon": "code", "url": "" },
+    { "name": "Dataset", "icon": "data", "url": "" }
+  ]
+}

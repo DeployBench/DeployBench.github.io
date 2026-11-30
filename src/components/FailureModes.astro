@@ -1,0 +1,127 @@
+---
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+const cases = [
+  {
+    key: "spatial", c: "var(--sg)", tab: "Spatial Grounding",
+    where: "Spatial Grounding · Place Books · L2",
+    title: "Each book lands on the layer commanded for the other",
+    expected: "L2 re-samples the book-to-shelf assignment stated in the command, as a new order would.",
+    observed: "Both books reach the shelf, but each on the layer commanded for the other.",
+    evidence: "At L2, 41.7% of failed Spatial Grounding episodes contain a binding error, against 0.8% at L0 (Supp. D.3.1).",
+    file: "01_spatial_place_books_swapped_layers", source: "Illustration of the failure mode in Fig. 5a",
+  },
+  {
+    key: "state", c: "var(--sc)", tab: "State Control",
+    where: "State Control · Control Oven · L2",
+    title: "The knob turns the demonstrated 135°, not the required 105°",
+    expected: "The demonstration turns the knob from 0° to 135°. At L2 the knob starts at 30° with the same target, so it must turn 105°.",
+    observed: "The knob is turned by the demonstrated amount and ends at 165°.",
+    evidence: "When only the commanded value changes (L1), mean success falls from 65.6% to 38.3%.",
+    file: "02_state_control_oven_overshoot_30_to_165", source: "Illustration of the failure mode in Fig. 5b",
+  },
+  {
+    key: "object", c: "var(--og)", tab: "Object Generalization",
+    where: "Object Generalization · Pack Cell Phone · L1",
+    title: "A phone with new proportions is grasped at a wrong contact region",
+    expected: "L1 keeps the source texture and changes the phone's size and proportions, so the grasp must move with the geometry.",
+    observed: "The grasp lands off the contact region and the phone tilts.",
+    evidence: "Trained on the L0 source object only, policies fall from 49.1% at L0 to 20.6% at L1, where only the functional geometry changes.",
+    file: "03_object_wrap_phone_l1_tilt_slip", source: "Illustration of the failure mode in Fig. 5c",
+  },
+  {
+    key: "repeated", c: "var(--re)", tab: "Repeated Execution",
+    where: "Repeated Execution · Stack Bowls · cycles N → N+1",
+    title: "A small deviation in one cycle stalls the run",
+    expected: "After each lift only the bowls are re-sampled; the arm starts the next cycle from wherever the previous one left it.",
+    observed: "Cycle N succeeds. In cycle N+1 the arm deviates slightly, and the run makes no progress until timeout.",
+    evidence: "All 29 task–policy pairs with SR₁ > 0 fall below the independent-cycle prediction; the median ratio of observed to predicted streak is 0.12.",
+    file: "04_repeated_stack_bowls_deviation_stall", source: "Illustration of the failure mode in Fig. 5d",
+  },
+  {
+    key: "recovery", c: "var(--dr)", tab: "Disturbance Recovery",
+    where: "Disturbance Recovery · Place Fruit · grasped-object drop",
+    title: "A grasped-object drop that is not recovered",
+    expected: "The fruit must be re-grasped from the table before it can be placed.",
+    observed: "The gripper opens mid-transport, the fruit falls, and the arm continues to the basket empty-handed, as in the policy episode of Fig. 5e.",
+    evidence: "After a grasped-object drop, recovery success is 1.8% against 73.2% clean; no policy recovers a single Insert USB episode.",
+    file: "05_recovery_place_fruit_object_drop", source: "Expert trajectory replayed with the drop injected (illustration only)",
+  },
+];
+---
+
+<section class="band band--dark" id="failures" aria-labelledby="failures-heading">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <div>
+        <span class="kicker">05 · Failures</span>
+        <h2 class="section-title" id="failures-heading">Where policies <em>break</em></h2>
+        <p class="section-desc">
+          One clip per dimension, illustrating the failure mode behind Findings 2–6 above, as in Figure 5 of the paper.
+        </p>
+      </div>
+    </div>
+
+    <div class="dark-tabs reveal" role="tablist" aria-label="Dimension">
+      {
+        cases.map((k, i) => (
+          <button type="button" class="dark-tab" role="tab" style={`--c:${k.c}`} aria-selected={i === 0 ? "true" : "false"} aria-controls={`fail-${k.key}`} data-fail-tab={k.key}>
+            <span class="mono">{String(i + 1).padStart(2, "0")}</span>{k.tab}
+          </button>
+        ))
+      }
+    </div>
+
+    {
+      cases.map((k, i) => (
+        <div class="fail" id={`fail-${k.key}`} role="tabpanel" data-fail-panel={k.key} hidden={i !== 0} style={`--c:${k.c}`}>
+          <div class="fail-media">
+            <div class="fail-labels mono" aria-hidden="true">
+              <span><i></i>Exterior camera</span>
+              <span><i></i>Wrist camera</span>
+              <span class="rate">1.5×</span>
+            </div>
+            <div class="fail-frame">
+              <video
+                data-src={`${base}/videos/failures/${k.file}.mp4`}
+                poster={`${base}/videos/failures/${k.file}.jpg`}
+                data-rate="1.5"
+                muted
+                loop
+                playsinline
+                controls
+                preload="none"
+                aria-label={`${k.where}: ${k.title}`}
+              />
+            </div>
+          </div>
+          <div class="fail-copy">
+            <div class="where mono">{k.where}</div>
+            <h3>{k.title}</h3>
+            <dl>
+              <div><dt>Required</dt><dd>{k.expected}</dd></div>
+              <div><dt>Shown</dt><dd>{k.observed}</dd></div>
+            </dl>
+            <p class="evidence">{k.evidence}</p>
+            <p class="src">{k.source}</p>
+          </div>
+        </div>
+      ))
+    }
+  </div>
+</section>
+
+<script>
+  import { registerVideos, refreshVideos } from "../lib/videos";
+  const root = document.getElementById("failures")!;
+  registerVideos(root);
+  const select = (key: string) => {
+    root.querySelectorAll<HTMLButtonElement>("[data-fail-tab]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.failTab === key)));
+    root.querySelectorAll<HTMLElement>("[data-fail-panel]").forEach((p) => (p.hidden = p.dataset.failPanel !== key));
+    refreshVideos(root);
+  };
+  root.querySelectorAll<HTMLButtonElement>("[data-fail-tab]").forEach((b) => b.addEventListener("click", () => select(b.dataset.failTab!)));
+  // Finding cards in Results link here and pre-select their dimension.
+  document.querySelectorAll<HTMLAnchorElement>("a[data-show-failure]").forEach((a) =>
+    a.addEventListener("click", () => select(a.dataset.showFailure!)),
+  );
+</script>

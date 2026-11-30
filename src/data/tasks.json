@@ -1,0 +1,82 @@
+{
+  "dims": [
+    {
+      "key": "spatial",
+      "label": "Spatial Grounding",
+      "question": "where",
+      "kind": "capability",
+      "blurb": "Bind each object to the target that the instruction or the scene requires.",
+      "levels": ["canonical layout", "+ object layout", "+ object–target assignment"],
+      "tasks": [
+        { "slug": "assemble_game_controller", "name": "Assemble Controller", "goal": "Insert parts into corresponding slots.", "levels": ["Fixed relative positions of the 4 parts.", "Randomized relative positions of the 4 parts.", "Randomized target slots and parts to insert."] },
+        { "slug": "plug_in", "name": "Plug In Chargers", "goal": "Plug chargers into their corresponding sockets.", "levels": ["Fixed relative positions of the two chargers.", "Randomized relative positions of the chargers.", "Randomized target socket and charger to insert."] },
+        { "slug": "battery_insert", "name": "Insert Batteries", "goal": "Insert two batteries into corresponding slots.", "levels": ["Fixed battery polarity.", "Randomized initial polarity of the batteries.", "Randomized target battery and its initial polarity."] },
+        { "slug": "fetch_package", "name": "Fetch Packages", "goal": "Fetch a selected box without knocking over the others.", "levels": ["Fixed box arrangement.", "Randomized box arrangement.", "Randomized arrangement and target box."] },
+        { "slug": "place_books", "name": "Place Books", "goal": "Place books on the specified shelves.", "levels": ["Fixed book arrangement.", "Randomized book arrangement.", "Randomized book positions and target shelves."] },
+        { "slug": "tidy_up_table", "name": "Tidy Up Table", "goal": "Place bowls and cups on matching plates.", "levels": ["Fixed bowl, cup, and plate positions.", "Randomized bowl and cup positions.", "Randomized target plates."] }
+      ]
+    },
+    {
+      "key": "state",
+      "label": "State Control",
+      "question": "how much",
+      "kind": "capability",
+      "blurb": "Drive a state variable from the observed initial state to a commanded value.",
+      "levels": ["fixed command and state", "+ commanded value", "+ initial state"],
+      "tasks": [
+        { "slug": "control_oven", "name": "Control Oven", "goal": "Turn the oven knob to a target angle.", "levels": ["Fixed target angle.", "Randomized target angle.", "Randomized target and initial angle."] },
+        { "slug": "close_laptop", "name": "Close Laptop", "goal": "Close the laptop to a target angle.", "levels": ["Fixed target angle.", "Randomized target angle.", "Randomized target and initial angle."] },
+        { "slug": "set_temperature", "name": "Set Temperature", "goal": "Press buttons to set a temperature.", "levels": ["Fixed target temperature.", "Randomized target temperature.", "Randomized target and initial temperature."] },
+        { "slug": "press_syringe", "name": "Push Syringe", "goal": "Press the syringe plunger to a target mark.", "levels": ["Fixed target mark.", "Randomized target mark.", "Randomized target and initial mark."] },
+        { "slug": "pack_products", "name": "Pack Products", "goal": "Pack a target number of products into the box.", "levels": ["Fixed target number.", "Randomized target number.", "Randomized target and initial number."] },
+        { "slug": "select_lego_bricks", "name": "Select Lego Bricks", "goal": "Select Lego bricks according to the command.", "levels": ["Select 4 red bricks.", "Select n bricks of a commanded color or shape.", "As L1, with a randomized initial arrangement of bricks."] }
+      ]
+    },
+    {
+      "key": "object",
+      "label": "Object Generalization",
+      "question": "what",
+      "kind": "capability",
+      "blurb": "Transfer the same procedure to objects whose functional geometry or appearance differs.",
+      "levels": ["source object", "+ functional geometry", "+ appearance"],
+      "tasks": [
+        { "slug": "twist_lid", "name": "Twist Bottle Cap", "goal": "Unscrew and lift the bottle cap.", "levels": ["The source bottle.", "New size and proportions; same texture and part structure.", "New size and proportions, new texture and non-functional part structure."] },
+        { "slug": "wrap_phone", "name": "Pack Cell Phone", "goal": "Place the phone in the box and close the lid.", "levels": ["The source phone.", "New size and proportions; same texture and part structure.", "New size and proportions, new texture and non-functional part structure."] },
+        { "slug": "hang_hammer", "name": "Hang Hammer", "goal": "Hang the hammer on the wall-mounted rod.", "levels": ["The source hammer.", "New size and proportions; same texture and part structure.", "New size and proportions, new texture and non-functional part structure."] },
+        { "slug": "boil_kettle", "name": "Boil Kettle", "goal": "Place the kettle on the induction cooker.", "levels": ["The source kettle.", "New size and proportions; same texture and part structure.", "New size and proportions, new texture and non-functional part structure."] },
+        { "slug": "hang_glass", "name": "Hang Glass", "goal": "Hang the glass on the hanger.", "levels": ["The source glass.", "New size and proportions; same texture and part structure.", "New size and proportions, new texture and non-functional part structure."] },
+        { "slug": "pull_drawer", "name": "Pull Drawer", "goal": "Pull the drawer open.", "levels": ["The source drawer.", "New size and proportions; same texture and part structure.", "New size and proportions, new texture and non-functional part structure."] }
+      ]
+    },
+    {
+      "key": "repeated",
+      "label": "Repeated Execution",
+      "question": "across cycles",
+      "kind": "criterion",
+      "blurb": "Ten cycles without a reset or an end signal: once the task predicate holds and the arm is lifted, only the objects are re-sampled.",
+      "tasks": [
+        { "slug": "rotate_package", "name": "Rotate Package", "goal": "Rotate a barcoded package by 90 degrees." },
+        { "slug": "adjust_bottle", "name": "Adjust Bottle", "goal": "Put the inverted bottle upright." },
+        { "slug": "press_stapler", "name": "Press Stapler", "goal": "Press the stapler on the table." },
+        { "slug": "stack_bowls", "name": "Stack Bowls", "goal": "Stack one bowl on another." },
+        { "slug": "cover_box_lid", "name": "Cover Box Lid", "goal": "Place the lid on the box." },
+        { "slug": "mug_in_box", "name": "Mug In Box", "goal": "Place a mug into the box." }
+      ]
+    },
+    {
+      "key": "recovery",
+      "label": "Disturbance Recovery",
+      "question": "under disturbance",
+      "kind": "criterion",
+      "blurb": "One disturbance at a random moment; the episode counts only if the policy still completes the task.",
+      "tasks": [
+        { "slug": "bottle_in_bin", "name": "Bottle In Bin", "goal": "Put the bottle into the bin.", "disturbance": "Target position change: the bin moves." },
+        { "slug": "place_fruit", "name": "Place Fruit", "goal": "Place the fruit in the basket.", "disturbance": "Grasped-object drop: the fruit falls from the gripper." },
+        { "slug": "put_gear", "name": "Place Gear", "goal": "Put the gear on the pole.", "disturbance": "External force on the arm." },
+        { "slug": "block_cubes", "name": "Block Cubes", "goal": "Stack one cube on another.", "disturbance": "External force on the arm." },
+        { "slug": "insert_usb", "name": "Insert USB", "goal": "Insert the USB drive into the laptop.", "disturbance": "Grasped-object drop: the USB drive falls." },
+        { "slug": "scan_bar_code", "name": "Scan Barcode", "goal": "Pick up the scanner and scan the barcode on the box.", "disturbance": "Target position change: the barcode moves." }
+      ]
+    }
+  ]
+}

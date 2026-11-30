@@ -1,0 +1,77 @@
+---
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+const zoom = '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="7" cy="7" r="4.8" stroke="currentColor" stroke-width="1.5"/><path d="M10.6 10.6L14 14M7 5v4M5 7h4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
+const steps = [
+  { n: "01", h: "Parameterize", p: "Each task exposes a few named parameters, one group per capability: layout and assignment, initial and commanded values, or object geometry and appearance." },
+  { n: "02", h: "Specify levels", p: "L0–L2 are cumulative edits in the same file. The criteria use protocol parameters instead: the number of cycles, or the disturbance type, magnitude, and injection window." },
+  { n: "03", h: "Synthesize demonstrations", p: "cuRoboV2 plans library actions at the sampled keyposes; Isaac Sim replays them, and only predicate-accepted demos are kept." },
+];
+---
+
+<section class="band" id="generation" aria-labelledby="generation-heading">
+  <div class="wrap" data-gen>
+    <div class="section-head reveal">
+      <div>
+        <span class="kicker">03 · Generation</span>
+        <h2 class="section-title" id="generation-heading">One <em>specification</em> per task</h2>
+        <p class="section-desc">
+          Every task is one declarative YAML file. A level and a seed fix the instruction, the expert demonstration, and
+          the success predicate at once, so the three cannot disagree, and new levels or variants need only field edits.
+        </p>
+      </div>
+      <div class="seg" role="tablist" aria-label="Generation figures">
+        <button type="button" role="tab" id="gen-tab-pipe" aria-selected="true" aria-controls="gen-pipe">Generation pipeline</button>
+        <button type="button" role="tab" id="gen-tab-gallery" aria-selected="false" aria-controls="gen-gallery" tabindex="-1">All 30 tasks</button>
+      </div>
+    </div>
+
+    <div class="stage reveal">
+      <div id="gen-pipe" role="tabpanel" aria-labelledby="gen-tab-pipe" class="gen-panel">
+        <button type="button" class="figure-btn" data-zoom aria-haspopup="dialog" aria-label="Zoom the generation figure">
+          <img src={`${base}/figures/pipeline.webp`} width="2600" height="1022" loading="lazy" decoding="async" alt="Task parameters, the cross-level task YAML, and scene generation with motion-planned expert data for Tidy Up Table, Set Temperature, and Pull Drawer." />
+          <span class="zoom-hint"><Fragment set:html={zoom} />Zoom figure</span>
+        </button>
+      </div>
+      <div id="gen-gallery" role="tabpanel" aria-labelledby="gen-tab-gallery" class="gen-panel" hidden>
+        <button type="button" class="figure-btn" data-zoom aria-haspopup="dialog" aria-label="Zoom the task gallery figure">
+          <img src={`${base}/figures/task_gallery.webp`} width="2600" height="1264" loading="lazy" decoding="async" alt="Gallery of all 30 DeployBench tasks grouped by dimension." />
+          <span class="zoom-hint"><Fragment set:html={zoom} />Zoom figure</span>
+        </button>
+      </div>
+    </div>
+
+    <ol class="steps reveal">
+      {
+        steps.map((s) => (
+          <li class="step">
+            <span class="step-n mono">{s.n}</span>
+            <h3>{s.h}</h3>
+            <p>{s.p}</p>
+          </li>
+        ))
+      }
+    </ol>
+  </div>
+</section>
+
+<script>
+  const root = document.querySelector<HTMLElement>("[data-gen]")!;
+  const tabs = Array.from(root.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
+  const select = (t: HTMLButtonElement) =>
+    tabs.forEach((x) => {
+      const on = x === t;
+      x.setAttribute("aria-selected", String(on));
+      x.tabIndex = on ? 0 : -1;
+      document.getElementById(x.getAttribute("aria-controls")!)!.hidden = !on;
+    });
+  tabs.forEach((t, i) => {
+    t.addEventListener("click", () => select(t));
+    t.addEventListener("keydown", (e) => {
+      if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+      e.preventDefault();
+      const n = tabs[(i + (e.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length];
+      select(n);
+      n.focus();
+    });
+  });
+</script>

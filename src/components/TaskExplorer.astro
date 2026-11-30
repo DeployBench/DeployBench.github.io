@@ -1,0 +1,185 @@
+---
+import tasks from "../data/tasks.json";
+import media from "../data/media.json";
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+const assets = media as Record<string, { src: string; poster: string }>;
+const url = (p: string) => (p.startsWith("/") ? `${base}${p}` : p);
+const colors: Record<string, string> = { spatial: "var(--sg)", state: "var(--sc)", object: "var(--og)", repeated: "var(--re)", recovery: "var(--dr)" };
+
+type Panel = { key: string; badge: string; title: string; text: string };
+function panels(dim: (typeof tasks.dims)[number], task: any): Panel[] {
+  if (dim.kind === "capability")
+    return ["L0", "L1", "L2"].map((l, i) => ({ key: `${task.slug}_${l}`, badge: l, title: dim.levels![i], text: task.levels[i] }));
+  if (dim.key === "repeated")
+    return [{ key: `${task.slug}_continuous`, badge: "3 of 10 cycles", title: "Consecutive cycles", text: "After each cycle the arm lifts and only the objects are re-sampled; the robot is not reset." }];
+  return [
+    { key: `${task.slug}_recovery_normal`, badge: "Clean", title: "Without disturbance", text: task.goal },
+    { key: `${task.slug}_recovery`, badge: "Disturbed", title: "With disturbance", text: task.disturbance },
+  ];
+}
+---
+
+<section class="band" id="tasks" aria-labelledby="tasks-heading">
+  <div class="wrap" data-explorer>
+    <div class="section-head reveal">
+      <div>
+        <span class="kicker">02 · Tasks</span>
+        <h2 class="section-title" id="tasks-heading">Explore all <em>30 tasks</em></h2>
+        <p class="section-desc">
+          Expert replays generated from each task's specification. For the capabilities, the three levels play side by
+          side; each level releases one more task parameter.
+        </p>
+      </div>
+      <div class="head-ctrls">
+        <div class="seg" role="group" aria-label="Camera view" data-view-group>
+          <button type="button" data-view="ext" aria-pressed="true">Exterior</button>
+          <button type="button" data-view="wrist" aria-pressed="false">Wrist</button>
+          <button type="button" data-view="both" aria-pressed="false">Both</button>
+        </div>
+        <div class="seg" role="group" aria-label="Playback speed" data-rate-group>
+          <span class="seg-label mono" aria-hidden="true">Speed</span>
+          {[0.5, 1, 2, 4].map((r) => (
+            <button type="button" data-rate-opt={r} aria-pressed={r === 2 ? "true" : "false"} aria-label={`${r}× speed`}>{r}×</button>
+          ))}
+        </div>
+      </div>
+    </div>
+
+    <div class="explorer stage reveal d1">
+      <div class="explorer-bar">
+        <div class="seg seg--dims" role="tablist" aria-label="Dimension">
+          {
+            tasks.dims.map((d, i) => (
+              <button type="button" role="tab" data-c style={`--c:${colors[d.key]}`} aria-selected={i === 0 ? "true" : "false"} data-dim-tab={d.key}>
+                {d.label}
+              </button>
+            ))
+          }
+        </div>
+        {
+          tasks.dims.map((d, i) => (
+            <div class="chips" data-chip-group={d.key} hidden={i !== 0} style={`--c:${colors[d.key]}`} role="group" aria-label={`${d.label} tasks`}>
+              {d.tasks.map((t, j) => (
+                <button type="button" class="chip" data-task={t.slug} aria-pressed={j === 0 ? "true" : "false"}>
+                  <span class="mono">{String(j + 1).padStart(2, "0")}</span>{t.name}
+                </button>
+              ))}
+            </div>
+          ))
+        }
+      </div>
+
+      <div class="view-ext explorer-body" data-stage>
+        {
+          tasks.dims.map((d, i) =>
+            d.tasks.map((t, j) => {
+              const ps = panels(d, t);
+              return (
+                <div data-task-panel={t.slug} data-dim={d.key} hidden={!(i === 0 && j === 0)} class={d.key === "repeated" ? "view-both" : undefined} style={`--c:${colors[d.key]}`}>
+                  <div class="task-head">
+                    <h3>{t.name}</h3>
+                    <p>{t.goal}</p>
+                  </div>
+                  <div class="panels" style={`--n:${ps.length}`}>
+                    {ps.map((p) => {
+                      const a = assets[p.key];
+                      return (
+                        <figure class="panel">
+                          <div class="vid">
+                            {a && (
+                              <video
+                                data-src={url(a.src)}
+                                poster={i === 0 && j === 0 ? url(a.poster) : undefined}
+                                data-poster={url(a.poster)}
+                                data-rate="2"
+                                muted
+                                loop
+                                playsinline
+                                preload="none"
+                                aria-label={`${t.name}, ${p.badge} ${p.title}, expert replay`}
+                              />
+                            )}
+                            <span class="speed mono">2×</span>
+                          </div>
+                          <figcaption>
+                            <span class="cap-top"><span class="badge mono">{p.badge}</span><b>{p.title}</b></span>
+                            <span>{p.text}</span>
+                          </figcaption>
+                        </figure>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            }),
+          )
+        }
+      </div>
+
+      <p class="stage-meta">
+        Click a clip to pause it. Object Generalization policies are trained on L0 only; the L1 and L2 clips show the
+        evaluation variants. Repeated Execution clips show three of the ten chained cycles of one demonstration.
+        Disturbed clips replay the expert trajectory with the disturbance injected; they show the disturbance, not a
+        policy's response.
+      </p>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { registerVideos, refreshVideos } from "../lib/videos";
+  const root = document.querySelector<HTMLElement>("[data-explorer]")!;
+  const stage = root.querySelector<HTMLElement>("[data-stage]")!;
+  const current: Record<string, string> = {};
+  root.querySelectorAll<HTMLElement>("[data-chip-group]").forEach((g) => {
+    current[g.dataset.chipGroup!] = g.querySelector<HTMLButtonElement>("[data-task]")!.dataset.task!;
+  });
+  let dim = "spatial";
+  let view = "ext";
+
+  function show() {
+    const slug = current[dim];
+    root.querySelectorAll<HTMLButtonElement>("[data-dim-tab]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.dimTab === dim)));
+    root.querySelectorAll<HTMLElement>("[data-chip-group]").forEach((g) => {
+      g.hidden = g.dataset.chipGroup !== dim;
+      g.querySelectorAll<HTMLButtonElement>("[data-task]").forEach((c) => c.setAttribute("aria-pressed", String(c.dataset.task === slug)));
+    });
+    const vg = root.querySelector<HTMLElement>("[data-view-group]")!;
+    vg.style.visibility = dim === "repeated" ? "hidden" : "visible";
+    stage.querySelectorAll<HTMLElement>("[data-task-panel]").forEach((p) => {
+      p.hidden = !(p.dataset.dim === dim && p.dataset.taskPanel === slug);
+      if (!p.hidden) p.querySelectorAll<HTMLVideoElement>("video").forEach((v) => { if (!v.poster && v.dataset.poster) v.poster = v.dataset.poster; });
+    });
+    refreshVideos(stage);
+    // Release decoders of clips that are no longer shown.
+    stage.querySelectorAll<HTMLVideoElement>("[data-task-panel][hidden] video[src]").forEach((v) => {
+      v.pause();
+      v.removeAttribute("src");
+      v.load();
+    });
+  }
+
+  root.querySelectorAll<HTMLButtonElement>("[data-dim-tab]").forEach((b) => b.addEventListener("click", () => { dim = b.dataset.dimTab!; show(); }));
+  root.querySelectorAll<HTMLButtonElement>("[data-task]").forEach((b) => b.addEventListener("click", () => { current[dim] = b.dataset.task!; show(); }));
+  root.querySelectorAll<HTMLButtonElement>("[data-view]").forEach((b) =>
+    b.addEventListener("click", () => {
+      view = b.dataset.view!;
+      root.querySelectorAll<HTMLButtonElement>("[data-view]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+      stage.className = `view-${view} explorer-body`;
+    }),
+  );
+  // Playback speed applies to every clip in the explorer, including ones loaded later.
+  root.querySelectorAll<HTMLButtonElement>("[data-rate-opt]").forEach((b) =>
+    b.addEventListener("click", () => {
+      const rate = b.dataset.rateOpt!;
+      root.querySelectorAll<HTMLButtonElement>("[data-rate-opt]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+      stage.querySelectorAll<HTMLVideoElement>("video[data-src]").forEach((v) => {
+        v.dataset.rate = rate;
+        v.defaultPlaybackRate = Number(rate);
+        v.playbackRate = Number(rate);
+      });
+      stage.querySelectorAll<HTMLElement>(".speed").forEach((s) => (s.textContent = `${rate}×`));
+    }),
+  );
+  registerVideos(stage);
+</script>

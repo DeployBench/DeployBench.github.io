@@ -1,0 +1,78 @@
+---
+import tasks from "../data/tasks.json";
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+const colors: Record<string, string> = { spatial: "var(--sg)", state: "var(--sc)", object: "var(--og)", repeated: "var(--re)", recovery: "var(--dr)" };
+const short: Record<string, string> = {
+  spatial: "Bind each object to the target the instruction or scene requires.",
+  state: "Read the initial state and reach the commanded value.",
+  object: "Reuse the procedure on objects with new geometry or appearance.",
+  repeated: "Ten cycles with no reset and no end signal.",
+  recovery: "Finish the task after an external force, a grasped-object drop, or a target position change.",
+};
+const foot: Record<string, string[]> = {
+  repeated: ["10 chained cycles", "objects re-sampled, robot not reset"],
+  recovery: ["1 disturbance per episode", "force · object drop · target move"],
+};
+const caps = tasks.dims.filter((d) => d.kind === "capability");
+const crits = tasks.dims.filter((d) => d.kind !== "capability");
+---
+
+<section class="band" id="benchmark" aria-labelledby="benchmark-heading">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <div>
+        <span class="kicker">01 · Benchmark</span>
+        <h2 class="section-title" id="benchmark-heading">Five dimensions of <em>deployability</em></h2>
+        <p class="section-desc">
+          Three <strong>deployability capabilities</strong> release, one per level, the task parameters that set the
+          correct action, so a drop in success is attributed to that parameter. Two <strong>deployability criteria</strong>
+          each remove one assumption of single-episode evaluation.
+        </p>
+      </div>
+    </div>
+
+    <div class="dim-board reveal d1">
+      <div class="dim-group dim-group--cap">
+        <div class="dim-group-head"><span>Deployability capabilities</span><span class="mono">graded L0 → L2</span></div>
+        <div class="dim-cards">
+          {
+            caps.map((d) => (
+              <article class="dim-card" style={`--c:${colors[d.key]}`}>
+                <span class="dim-q mono">{d.question}</span>
+                <h3>{d.label}</h3>
+                <p>{short[d.key]}</p>
+                <ol class="dim-levels mono">
+                  {d.levels!.map((l, i) => <li><b>L{i}</b>{l}</li>)}
+                </ol>
+              </article>
+            ))
+          }
+        </div>
+      </div>
+      <div class="dim-group dim-group--crit">
+        <div class="dim-group-head"><span>Deployability criteria</span><span class="mono">protocol</span></div>
+        <div class="dim-cards">
+          {
+            crits.map((d) => (
+              <article class="dim-card" style={`--c:${colors[d.key]}`}>
+                <span class="dim-q mono">{d.question}</span>
+                <h3>{d.label}</h3>
+                <p>{short[d.key]}</p>
+                <ul class="dim-levels mono">
+                  {foot[d.key].map((l) => <li>{l}</li>)}
+                </ul>
+              </article>
+            ))
+          }
+        </div>
+      </div>
+    </div>
+
+    <div class="stage reveal">
+      <button type="button" class="figure-btn" data-zoom aria-haspopup="dialog" aria-label="Zoom the overview figure">
+        <img src={`${base}/figures/teaser.webp`} width="2600" height="1311" loading="lazy" decoding="async" alt="Overview of DeployBench: graded levels L0 to L2 for the three capabilities with mean success bars, and the Repeated Execution and Disturbance Recovery protocols with their results." />
+        <span class="zoom-hint"><svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="7" cy="7" r="4.8" stroke="currentColor" stroke-width="1.5" /><path d="M10.6 10.6L14 14M7 5v4M5 7h4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" /></svg>Zoom figure</span>
+      </button>
+    </div>
+  </div>
+</section>

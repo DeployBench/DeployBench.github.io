@@ -1,0 +1,141 @@
+---
+// Default project page. The original layout is kept at v0.astro (/v0/).
+import "../styles/base.css";
+import "../styles/sections.css";
+import site from "../data/site.json";
+import Hero from "../components/Hero.astro";
+import Overview from "../components/Overview.astro";
+import TaskExplorer from "../components/TaskExplorer.astro";
+import Generation from "../components/Generation.astro";
+import Results from "../components/Results.astro";
+import FailureModes from "../components/FailureModes.astro";
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+const description =
+  "DeployBench evaluates whether manipulation policies stay correct when deployed: 30 parameterized simulation tasks along Spatial Grounding, State Control, Object Generalization, Repeated Execution, and Disturbance Recovery.";
+const nav = [
+  ["#benchmark", "Benchmark"],
+  ["#tasks", "Tasks"],
+  ["#generation", "Generation"],
+  ["#results", "Results"],
+  ["#failures", "Failures"],
+];
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{site.title}</title>
+    <meta name="description" content={description} />
+    <meta property="og:title" content={site.title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content={`${base}/figures/teaser_og.jpg`} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" type="image/svg+xml" href={`${base}/favicon.svg`} />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap" rel="stylesheet" />
+  </head>
+  <body>
+    <div class="nav-shell">
+      <header class="site-nav" aria-label="Primary navigation">
+        <a class="brand" href="#top">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <rect x="3" y="3" width="18" height="18" rx="5" stroke="currentColor" stroke-width="1.6" />
+            <path d="M7.5 16V12.5M10.5 16V9.5M13.5 16V11M16.5 16V7.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+          </svg>
+          <span>DeployBench</span>
+        </a>
+        <details class="section-menu" open>
+          <summary>Menu</summary>
+          <nav class="nav-links" aria-label="Sections">
+            {nav.map(([href, label]) => <a class="nav-link" href={href}>{label}</a>)}
+          </nav>
+        </details>
+        <a class="nav-cta" href="#video">
+          <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.8v8.4L10 6z" fill="currentColor" /></svg>
+          <span>Watch video</span>
+        </a>
+      </header>
+    </div>
+
+    <main>
+      <Hero />
+      <Overview />
+      <TaskExplorer />
+      <Generation />
+      <Results />
+      <FailureModes />
+    </main>
+
+    <footer class="site-footer">
+      <div class="wrap">
+        <p>DeployBench · {site.affiliation}</p>
+        <p>Page layout originally adapted from <a href="https://research-template.roman.technology" rel="nofollow">Roman Hauksson-Neill's project page template</a>.</p>
+      </div>
+    </footer>
+
+    <dialog class="lightbox" id="figure-lightbox" aria-label="Full-resolution figure">
+      <button type="button" class="lightbox-close" aria-label="Close preview">&times;</button>
+      <div class="lightbox-inner" tabindex="0"><img id="lightbox-img" alt="" /></div>
+    </dialog>
+
+    <script>
+      // Floating nav: elevation on scroll, scroll-spy, collapsible menu on narrow screens.
+      const nav = document.querySelector<HTMLElement>(".site-nav")!;
+      const menu = nav.querySelector<HTMLDetailsElement>(".section-menu")!;
+      const compact = window.matchMedia("(max-width: 900px)");
+      const syncMenu = () => (menu.open = !compact.matches);
+      syncMenu();
+      compact.addEventListener("change", syncMenu);
+      document.addEventListener("click", (e) => {
+        const t = e.target as Element;
+        if (compact.matches && (!menu.contains(t) || t.closest("a"))) menu.open = false;
+      });
+      const links = Array.from(document.querySelectorAll<HTMLAnchorElement>(".nav-link"));
+      const tracked = links.map((a) => ({ a, el: document.querySelector<HTMLElement>(a.getAttribute("href")!)! })).filter((x) => x.el);
+      let ticking = false;
+      const update = () => {
+        ticking = false;
+        nav.classList.toggle("is-scrolled", window.scrollY > 24);
+        const y = window.scrollY + 160;
+        let active: (typeof tracked)[number] | null = null;
+        for (const t of tracked) if (t.el.offsetTop <= y) active = t;
+        for (const t of tracked) {
+          t.a.classList.toggle("is-active", t === active);
+          if (t === active) t.a.setAttribute("aria-current", "location");
+          else t.a.removeAttribute("aria-current");
+        }
+      };
+      window.addEventListener("scroll", () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } }, { passive: true });
+      update();
+
+      // Reveal on scroll.
+      const reveals = document.querySelectorAll(".reveal");
+      const rio = new IntersectionObserver(
+        (es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("is-visible"); rio.unobserve(e.target); } }),
+        { threshold: 0.08, rootMargin: "0px 0px -24px 0px" },
+      );
+      reveals.forEach((el) => rio.observe(el));
+
+      // Figure zoom lightbox.
+      const box = document.getElementById("figure-lightbox") as HTMLDialogElement;
+      const boxImg = document.getElementById("lightbox-img") as HTMLImageElement;
+      document.querySelectorAll<HTMLButtonElement>("[data-zoom]").forEach((b) =>
+        b.addEventListener("click", () => {
+          const img = b.querySelector("img")!;
+          boxImg.src = img.currentSrc || img.src;
+          boxImg.alt = img.alt;
+          box.showModal();
+        }),
+      );
+      box.addEventListener("click", (e) => {
+        const t = e.target as Element;
+        if (t === box || t.closest(".lightbox-close")) box.close();
+      });
+    </script>
+  </body>
+</html>

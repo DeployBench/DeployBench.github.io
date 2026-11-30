@@ -1,0 +1,171 @@
+---
+import raw from "../data/results.json";
+type Dim = { key: string; label: string; metrics: string[]; tasks: string[]; rows: Record<string, number[][]> };
+const results = raw as { policies: string[]; dims: Dim[] };
+const colors: Record<string, string> = { spatial: "#b8860b", state: "#3f8f55", object: "#2f68c0", repeated: "#7d5bb5", recovery: "#c24a46" };
+const span: Record<string, [number, number, string]> = {
+  spatial: [0, 2, "L0 → L2"], state: [0, 2, "L0 → L2"], object: [0, 2, "L0 → L2"],
+  repeated: [0, 2, "SR₁ → SR₁₀"], recovery: [0, 1, "Clean SR → RS"],
+};
+const short: Record<string, string> = { spatial: "Spatial Grounding", state: "State Control", object: "Object Generalization", repeated: "Repeated Execution", recovery: "Disturbance Recovery" };
+const P = results.policies;
+const W = 1080, left = 96, top = 64, rowH = 42, colW = (W - left) / 5, padL = 40, padR = 42, track = colW - padL - padR;
+const H = top + P.length * rowH + 30;
+const x = (ci: number, v: number) => left + ci * colW + padL + (v / 100) * track;
+const cells = results.dims.map((d, ci) => {
+  const [r, dep] = span[d.key];
+  const vals = P.map((p) => { const m = d.rows[p].at(-1)!; return { p, ref: m[r], dep: m[dep] }; });
+  const best = Math.max(...vals.map((v) => v.dep));
+  return { d, ci, vals, best };
+});
+const fmt = (v: number) => v.toFixed(1);
+
+const tableDims = results.dims.map((d) => {
+  const means = P.map((p) => d.rows[p].at(-1)!);
+  const best = d.metrics.map((_, k) => Math.max(...means.map((m) => m[k])));
+  return { ...d, best };
+});
+const cell = (metric: string, v: number, isMean: boolean) =>
+  metric === "C10" ? v.toFixed(2) : isMean ? v.toFixed(1) : v.toFixed(0);
+const metricLabel: Record<string, string> = { SR1: "SR₁", C10: "C̄₁₀", SR10: "SR₁₀", Clean: "Clean", RS: "RS" };
+
+const findings = [
+  { key: "spatial", n: 2, dim: "Spatial Grounding", h: "Strict spatial requirements are unmet even at L0, and a new layout removes most of the rest", p: "15 of the 30 task–policy pairs stay at or below 10% already at L0; for the eight pairs that reach 50% at L0, mean success drops from 71% to 35% at L1.", link: "See the failure mode" },
+  { key: "state", n: 3, dim: "State Control", h: "Commanded values are not converted into action magnitudes", p: "Changing only the commanded value, which the L1 training data cover, lowers mean success from 65.6% to 38.3%; in failed Set Temperature and Control Oven episodes, policies press or turn a nearly fixed amount.", link: "See the failure mode" },
+  { key: "object", n: 4, dim: "Object Generalization", h: "Object transfer breaks mainly on functional geometry", p: "Trained on the L0 source object only, policies fall from 49.1% at L0 to 20.6% at L1, where only the functional geometry changes.", link: "See the failure mode" },
+  { key: "repeated", n: 5, dim: "Repeated Execution", h: "Failures are coupled across cycles", p: "All 29 pairs with SR₁ > 0 fall below the independent-cycle prediction (median ratio 0.12); the best mean streak is 1.65 of ten cycles.", link: "See the failure mode" },
+  { key: "recovery", n: 6, dim: "Disturbance Recovery", h: "Recovery fails where the disturbance leaves the demonstrated states", p: "Recovery success is 38.8% after a target position change and 33.2% after an external force, but 1.8% after a grasped-object drop.", link: "See the disturbance" },
+];
+---
+
+<section class="band" id="results" aria-labelledby="results-heading">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <div>
+        <span class="kicker">04 · Results</span>
+        <h2 class="section-title" id="results-heading">Five policies, <em>five dimensions</em></h2>
+        <p class="section-desc">
+          Five policies from four design families (π0, π0.5, VLA-JEPA, GR00T N1.6, FastWAM), each fine-tuned from its
+          official checkpoint on expert demonstrations accepted by the success predicate; 50 episodes or runs per entry.
+          Spatial Grounding and State Control use one checkpoint per level, Object Generalization is trained on L0 and
+          evaluated zero-shot on L1 and L2, and SR₁ comes from a single-cycle checkpoint. Gaps of a few points are
+          within sampling error.
+        </p>
+      </div>
+    </div>
+
+    <div class="stage chart reveal d1">
+      <div class="chart-legend mono">
+        <span><i class="ref"></i>reference (L0, SR₁, Clean SR)</span>
+        <span><i class="dep"></i>deployment (L2, SR₁₀, RS)</span>
+        <span>mean over six tasks, %</span>
+      </div>
+      <div class="chart-scroll">
+        <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Mean success of each policy under the reference and deployment condition of each dimension">
+          {P.map((_, ri) => ri % 2 === 1 && <rect x={0} y={top + ri * rowH - rowH / 2} width={W} height={rowH} rx="6" fill="#f5f6f2" />)}
+          {cells.map(({ d, ci }) => (
+            <g>
+              <text x={left + ci * colW + 8} y={22} font-size="14" font-weight="650" fill={colors[d.key]}>{short[d.key]}</text>
+              <text x={left + ci * colW + 8} y={40} font-size="12" fill="#7c8697" font-family="JetBrains Mono, ui-monospace, monospace">{span[d.key][2]}</text>
+              {[0, 50, 100].map((t) => (
+                <g>
+                  <line x1={x(ci, t)} x2={x(ci, t)} y1={top - 12} y2={H - 24} stroke="#e6e8e3" stroke-width="1" />
+                  <text x={x(ci, t)} y={H - 8} font-size="11" fill="#8a93a2" text-anchor="middle">{t}</text>
+                </g>
+              ))}
+            </g>
+          ))}
+          {P.map((p, ri) => (
+            <text x={0} y={top + ri * rowH + 5} font-size="13.5" font-weight="550" fill="#0f1b2d">{p}</text>
+          ))}
+          {cells.map(({ d, ci, vals, best }) =>
+            vals.map((v, ri) => {
+              const y = top + ri * rowH;
+              const xr = x(ci, v.ref), xd = x(ci, v.dep);
+              const c = colors[d.key];
+              return (
+                <g>
+                  <line x1={xd} x2={xr} y1={y} y2={y} stroke={c} stroke-width="3" stroke-opacity="0.35" stroke-linecap="round" />
+                  <circle cx={xr} cy={y} r="5.5" fill="#fff" stroke={c} stroke-width="2" />
+                  <circle cx={xd} cy={y} r="6" fill={c} />
+                  <text x={xd - 10} y={y + 4.5} font-size="12.5" text-anchor="end" fill="#0f1b2d" font-weight={v.dep === best ? 750 : 500}>{fmt(v.dep)}</text>
+                  <text x={xr + 9} y={y + 4.5} font-size="11.5" fill="#8a93a2">{fmt(v.ref)}</text>
+                </g>
+              );
+            }),
+          )}
+        </svg>
+      </div>
+    </div>
+
+    <div class="findings">
+      <article class="finding finding--lead reveal">
+        <span class="fid mono">Finding 1</span>
+        <h3>No policy is deployable on any dimension, and the leading policy depends on the dimension</h3>
+        <p>π0.5 leads under the reference condition of the capabilities but under none of the deployment conditions, where it reaches 71–87% of the best score.</p>
+      </article>
+      {
+        findings.map((f, i) => (
+          <article class:list={["finding reveal", i % 3 === 1 && "d1", i % 3 === 2 && "d2"]} style={`--c:var(--${{ spatial: "sg", state: "sc", object: "og", repeated: "re", recovery: "dr" }[f.key]})`}>
+            <span class="fid mono">Finding {f.n} · {f.dim}</span>
+            <h3>{f.h}</h3>
+            <p>{f.p}</p>
+            <a href="#failures" data-show-failure={f.key}>{f.link} <span aria-hidden="true">↓</span></a>
+          </article>
+        ))
+      }
+    </div>
+
+    <details class="table-details stage reveal" open>
+      <summary><div>Per-task results<span>all 30 tasks, as in Table 2 of the paper</span></div></summary>
+      <div class="table-body" data-results-tables>
+        <div class="seg" role="tablist" aria-label="Dimension">
+          {tableDims.map((d, i) => (
+            <button type="button" role="tab" data-c style={`--c:${colors[d.key]}`} aria-selected={i === 0 ? "true" : "false"} data-table-tab={d.key}>{d.label}</button>
+          ))}
+        </div>
+        {tableDims.map((d, i) => (
+          <div class="table-wrap" data-table={d.key} hidden={i !== 0}>
+            <table class="results">
+              <thead>
+                <tr>
+                  <th scope="col" rowspan="2" style="text-align:left">Task</th>
+                  {P.map((p) => <th scope="colgroup" colspan={d.metrics.length} class="g">{p}</th>)}
+                </tr>
+                <tr>
+                  {P.map(() => d.metrics.map((m, k) => <th scope="col" class={k === 0 ? "g" : undefined}>{metricLabel[m] ?? m}</th>))}
+                </tr>
+              </thead>
+              <tbody>
+                {d.tasks.map((t, ti) => {
+                  const isMean = ti === d.tasks.length - 1;
+                  return (
+                    <tr class={isMean ? "mean" : undefined}>
+                      <th scope="row">{t.replace("Plug in", "Plug In")}</th>
+                      {P.map((p) =>
+                        d.rows[p][ti].map((v: number, k: number) => (
+                          <td class:list={[k === 0 && "g", isMean && v === d.best[k] && "best"]}>{cell(d.metrics[k], v, isMean)}</td>
+                        )),
+                      )}
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        ))}
+        <p class="table-note">Success rates in %; C̄₁₀ is the mean successful streak in cycles (0–10). Mean rows weight tasks equally; bold: best mean per column. Standard error ≤ 7 points per entry.</p>
+      </div>
+    </details>
+  </div>
+</section>
+
+<script>
+  const root = document.querySelector<HTMLElement>("[data-results-tables]")!;
+  root.querySelectorAll<HTMLButtonElement>("[data-table-tab]").forEach((b) =>
+    b.addEventListener("click", () => {
+      root.querySelectorAll<HTMLButtonElement>("[data-table-tab]").forEach((x) => x.setAttribute("aria-selected", String(x === b)));
+      root.querySelectorAll<HTMLElement>("[data-table]").forEach((t) => (t.hidden = t.dataset.table !== b.dataset.tableTab));
+    }),
+  );
+</script>

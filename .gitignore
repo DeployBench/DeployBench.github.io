@@ -1,0 +1,52 @@
+# Whitelist: only files needed to build and deploy the public page are tracked.
+# Everything else in this folder (v0 layout, unused template parts, local preview
+# scripts, snapshots, build output, node_modules) stays local.
+/*
+!/.gitignore
+!/README.md
+!/astro.config.ts
+!/package.json
+!/package-lock.json
+!/tsconfig.json
+
+!/.github/
+/.github/*
+!/.github/workflows/
+/.github/workflows/*
+!/.github/workflows/deploy.yml
+
+!/src/
+/src/*
+!/src/pages/
+/src/pages/*
+!/src/pages/index.astro
+!/src/components/
+/src/components/*
+!/src/components/Hero.astro
+!/src/components/Overview.astro
+!/src/components/TaskExplorer.astro
+!/src/components/Generation.astro
+!/src/components/Results.astro
+!/src/components/FailureModes.astro
+!/src/data/
+!/src/lib/
+/src/lib/*
+!/src/lib/videos.ts
+!/src/styles/
+/src/styles/*
+!/src/styles/base.css
+!/src/styles/sections.css
+
+!/public/
+# Assets not referenced by the page
+/public/videos/hero/
+/public/figures/analysis.webp
+/public/figures/analysis_og.jpg
+/public/figures/gallery.png
+/public/figures/generation.png
+/public/figures/overview.png
+/public/figures/pipeline_og.jpg
+/public/figures/task_gallery_og.jpg
+
+.DS_Store
+Thumbs.db
